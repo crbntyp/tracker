@@ -159,11 +159,15 @@ body {
 }
 
 .app-credit-logo {
-  font-family: "Britanica", Arial, sans-serif;
-  font-size: 48px;
-  font-weight: 800;
+  // Inline SVG, so there is no type to set and no clip to tune — the cut is
+  // in the geometry. Only size and colour are CSS.
+  display: block;
+  width: 150px;
   color: white;
-  clip-path: inset(0 0 44% 0);
-  line-height: 1;
-  margin-bottom: -20px;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
 }
