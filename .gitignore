@@ -46,3 +46,6 @@ CLAUDE.md
 # Docker files (development only)
 # Dockerfile and docker-compose.yml are intentionally NOT ignored
 # but should never be uploaded to production
+
+# holds real DB credentials — use docker-compose.example.yml
+docker-compose.yml
