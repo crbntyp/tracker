@@ -49,3 +49,8 @@ CLAUDE.md
 
 # holds real DB credentials — use docker-compose.example.yml
 docker-compose.yml
+
+# Hold literal credentials. callback.php is application source and SHOULD be
+# tracked once it reads from .env.php instead of hardcoding the OAuth secret.
+.env.local.php
+src/auth/callback.php
