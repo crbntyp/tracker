@@ -23,7 +23,7 @@ fi
 
 # Run initial build
 echo -e "${BLUE}📦 Building project...${NC}"
-npm run build
+BUILD_ENV=local npm run build
 
 if [ $? -ne 0 ]; then
     echo -e "${RED}❌ Build failed${NC}"

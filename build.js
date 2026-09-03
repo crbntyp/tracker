@@ -183,11 +183,23 @@ function copyStatic() {
     }
   });
 
-  // Copy production .htaccess as the actual .htaccess file
-  const htaccessProd = path.join(staticDir, '.htaccess.production');
-  if (fs.existsSync(htaccessProd)) {
-    copyFile(htaccessProd, path.join(DIST_DIR, '.htaccess'));
-    log('✓ Production .htaccess copied', 'green');
+  // Pick the .htaccess variant for the target environment.
+  //
+  // Defaults to PRODUCTION deliberately: shipping the local variant to the
+  // server would break every rewrite there, so a plain `npm run build` must
+  // stay safe to deploy. Local dev opts in via BUILD_ENV=local (dev.sh does).
+  //
+  // The two differ only in RewriteBase - production is mounted at /trckr/,
+  // local is served at the docroot of localhost:8000. Using the production
+  // file locally makes /auth/google/callback 500, which is what OAuth hits.
+  const isLocal = process.env.BUILD_ENV === 'local' || process.argv.includes('--local');
+  const variant = isLocal ? '.htaccess.local' : '.htaccess.production';
+  const htaccessSrc = path.join(staticDir, variant);
+  if (fs.existsSync(htaccessSrc)) {
+    copyFile(htaccessSrc, path.join(DIST_DIR, '.htaccess'));
+    log(`✓ ${isLocal ? 'Local' : 'Production'} .htaccess copied (${variant})`, isLocal ? 'yellow' : 'green');
+  } else {
+    log(`✗ ${variant} not found - .htaccess NOT written`, 'red');
   }
 
   log('✓ Static assets copied', 'green');
