@@ -3,9 +3,13 @@
 
 require_once __DIR__ . '/../includes/app.php';
 
+$challenge = appChallenge($_COOKIE[APP_COOKIE] ?? null);
+
+/** Back to wherever the sign-in started: the website, or the iPhone app. */
 function leave(string $query = ''): never
 {
-    header('Location: ' . BASE_URL . '/' . $query);
+    global $challenge;
+    header('Location: ' . ($challenge ? APP_RETURN : BASE_URL . '/') . $query);
     exit;
 }
 
@@ -20,6 +24,7 @@ function googleRequest(string $url, array $options): array
 
 $expected = (string) ($_COOKIE[STATE_COOKIE] ?? '');
 setAppCookie(STATE_COOKIE, '', time() - 86400);
+setAppCookie(APP_COOKIE, '', time() - 86400);
 
 if (isset($_GET['error'])) {
     leave('?signin=cancelled');
@@ -50,15 +55,19 @@ try {
         throw new RuntimeException("Google profile request returned $status");
     }
 
-    signIn((new Database())->upsertGoogleUser(
+    $userId = (new Database())->upsertGoogleUser(
         (string) $profile['id'],
         (string) $profile['email'],
         (string) ($profile['name'] ?? ''),
         (string) ($profile['picture'] ?? '')
-    ));
+    );
 } catch (Throwable $e) {
     error_log('trckr sign-in: ' . $e->getMessage());
     leave('?signin=failed');
 }
 
+if ($challenge) {
+    leave('?code=' . rawurlencode(appCode($userId, $challenge)));
+}
+signIn($userId);
 leave();
