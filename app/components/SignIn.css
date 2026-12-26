@@ -1,0 +1,41 @@
+.sign-in {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  flex: 1;
+  padding-top: max(16px, env(safe-area-inset-top));
+}
+
+.sign-in .wordmark {
+  margin: 0;
+}
+
+.sign-in-reading {
+  margin: calc(var(--car) * 0.44) 0 10px;
+  font: 700 clamp(6.5rem, 13vw, 10rem) / 0.95 var(--sans);
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.sign-in .dial {
+  width: 100%;
+}
+
+.sign-in-foot {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 28px 20px;
+  text-align: center;
+}
+
+.sign-in-foot p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.sign-in-problem {
+  font-weight: 600;
+  color: var(--yellow);
+}

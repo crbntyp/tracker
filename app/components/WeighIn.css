@@ -1,0 +1,128 @@
+.weigh-in {
+  display: grid;
+  justify-items: center;
+}
+
+.weigh-in-day {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 300px) 44px;
+  align-items: center;
+  text-align: center;
+}
+
+.weigh-in-day h1 {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.weigh-in-day h1 span {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.reading {
+  position: relative;
+  /* Down on the tarmac, just in front of the bumper. */
+  margin: calc(var(--car) * 0.395) 0 10px;
+  font-family: var(--sans);
+  font-weight: 700;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(6.5rem, 13vw, 10rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.8);
+}
+
+.reading-shown small {
+  margin: 0 0.4em 0 0.15em;
+  font-size: 0.3em;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
+.reading:focus-within .reading-shown {
+  opacity: 0;
+}
+
+.reading--st {
+  font-size: clamp(5.75rem, 12vw, 9rem);
+}
+
+.reading-input {
+  position: absolute;
+  inset: 0 -0.6em;
+  width: calc(100% + 1.2em);
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: center;
+  cursor: text;
+  caret-color: var(--yellow);
+}
+
+.reading--st .reading-input {
+  font-size: 0.8em;
+}
+
+.reading-input:focus {
+  outline: 0;
+  opacity: 1;
+  border-bottom: 4px solid var(--yellow);
+}
+
+.reading:focus-within .reading-unit {
+  visibility: hidden;
+}
+
+/* Hangs off the side, so the digits stay centred over the pointer. */
+.reading-unit {
+  position: absolute;
+  left: calc(100% + 0.4em);
+  bottom: 0.55em;
+  font: 600 1.5rem var(--sans);
+  font-stretch: 75%;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
+.weigh-in .dial {
+  width: 100%;
+}
+
+.weigh-in-foot {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 20px 20px 36px;
+}
+
+.weigh-in-compare {
+  margin: 0;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.weigh-in-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+
+.weigh-in-logged {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.weigh-in-logged svg {
+  color: var(--yellow);
+}

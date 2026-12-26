@@ -1,0 +1,66 @@
+.trend {
+  display: grid;
+  gap: 20px;
+}
+
+.trend-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.trend-head h2 {
+  font-size: clamp(1.75rem, 2.8vw, 2.25rem);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+/* Two lines are kept free on a phone, so hovering never moves the chart. */
+.trend-detail {
+  min-height: 1.5em;
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+}
+
+.trend-empty {
+  display: grid;
+  place-content: center;
+  height: 200px;
+  margin: 0;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  padding: 0 24px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.trend-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+
+.extremes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.extremes div {
+  display: flex;
+  gap: 6px;
+}
+
+.extremes dt {
+  color: var(--ink-soft);
+}
+
+.extremes dd {
+  margin: 0;
+}

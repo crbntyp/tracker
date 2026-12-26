@@ -1,0 +1,75 @@
+/* Sits behind everything in the nearest .cockpit, which sets --car (its width). */
+.car {
+  position: absolute;
+  z-index: -1;
+  top: var(--car-top);
+  left: 50%;
+  width: var(--car);
+  aspect-ratio: 16 / 9;
+  translate: -50% 0;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent), linear-gradient(transparent 7%, #000 19%, #000 72%, transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent), linear-gradient(transparent 7%, #000 19%, #000 72%, transparent);
+  mask-composite: intersect;
+}
+
+.car img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+/* Ignition: the lights catch, dip, and come up. */
+.car .car-lit {
+  opacity: 1;
+  animation: ignition 0.9s ease-out;
+}
+
+@keyframes ignition {
+  0% {
+    opacity: 0;
+    filter: brightness(0.2);
+  }
+  25% {
+    opacity: 0.8;
+    filter: brightness(1.25);
+  }
+  38% {
+    opacity: 0.45;
+    filter: brightness(0.6);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+/* Logged: full beam. Only the bright parts add up, so it reads as headlights. */
+.car .car-flash {
+  mix-blend-mode: screen;
+  filter: brightness(1.7) contrast(1.7);
+  animation: full-beam 0.8s ease-out;
+}
+
+@keyframes full-beam {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  15% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .car .car-lit,
+  .car .car-flash {
+    animation: none;
+  }
+}

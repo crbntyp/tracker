@@ -1,0 +1,87 @@
+/* A strip speedometer: black face, lit from behind, chrome above and below. */
+.dial {
+  position: relative;
+  box-sizing: content-box;
+  height: 132px;
+  border-block: 4px solid;
+  border-image: var(--chrome) 1;
+  background: radial-gradient(60% 130% at 50% 45%, #2b2119, #14100d 55%, #0a0908);
+  color: var(--ink);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dial:active {
+  cursor: grabbing;
+}
+
+.dial svg {
+  display: block;
+}
+
+/* The face curves away into the dark, under the lip of the chrome. */
+.dial::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #080706, rgb(8 7 6 / 0.6) 10%, transparent 34%, transparent 66%, rgb(8 7 6 / 0.6) 90%, #080706);
+  box-shadow: inset 0 14px 14px -10px #000, inset 0 -12px 14px -10px #000;
+}
+
+.dial path {
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.dial .dial-minor {
+  opacity: 0.5;
+}
+
+.dial .dial-major {
+  stroke-width: 3;
+}
+
+.dial .dial-previous {
+  fill: var(--ink-soft);
+  stroke: none;
+}
+
+.dial-label {
+  font: 600 30px var(--sans);
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  fill: currentColor;
+}
+
+.dial-label--stone {
+  font-weight: 800;
+}
+
+.dial-pointer {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 0;
+  width: 4px;
+  height: 100%;
+  margin-left: -2px;
+  background: linear-gradient(var(--yellow) 48%, rgb(254 210 2 / 0.12) 60%, rgb(254 210 2 / 0.12));
+  box-shadow: 0 0 14px rgb(254 210 2 / 0.4);
+  pointer-events: none;
+}
+
+.dial-pointer::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 30px;
+  height: 20px;
+  translate: -50% 0;
+  background: var(--yellow);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}

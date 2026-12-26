@@ -1,3 +1,6 @@
+# Full-size car artwork; the app uses the JPEGs in app/assets/cars
+art/
+
 # Dependencies
 node_modules/
 
@@ -28,6 +31,7 @@ npm-debug.log*
 # Active .htaccess files (environment-specific, don't commit!)
 # Use .htaccess.local or .htaccess.production as templates
 .htaccess
+!server/.htaccess
 
 # Cache
 .cache/

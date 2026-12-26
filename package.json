@@ -1,27 +1,32 @@
 {
-  "name": "weight-tracker",
-  "version": "1.0.0",
-  "description": "Weight and meal tracker with Google authentication",
-  "main": "server/server.js",
+  "name": "trckr",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Log your weight, see where it's heading.",
   "scripts": {
-    "build": "node build.js",
-    "watch": "node watch.js",
-    "start": "./dev.sh",
-    "dev": "npm run start"
+    "backend": "docker compose -f docker-compose.dev.yml up -d --build",
+    "seed": "node database/seed-dev.mjs | docker compose -f docker-compose.dev.yml exec -T db mysql -utrckr -pdevonly trckr",
+    "dev": "vite",
+    "test": "node --test 'app/lib/*.test.ts'",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && npm test && vite build"
   },
-  "keywords": [
-    "tracker",
-    "health",
-    "weight"
-  ],
-  "author": "",
-  "license": "MIT",
   "dependencies": {
-    "line-awesome": "^1.3.0",
-    "sass": "^1.94.0"
+    "@fontsource-variable/geist-mono": "^6.0.0",
+    "@fontsource-variable/saira": "^6.0.0",
+    "barcode-detector": "^3.2.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
-    "browser-sync": "^3.0.4",
-    "chokidar": "^4.0.3"
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0"
   }
 }

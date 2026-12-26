@@ -1,0 +1,36 @@
+# Local PHP + MySQL for `npm run dev`. Throwaway values, bound to this Mac only.
+name: trckr-dev
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: trckr
+      MYSQL_USER: trckr
+      MYSQL_PASSWORD: devonly
+      MYSQL_ROOT_PASSWORD: devonly
+    volumes:
+      - data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      # -h127.0.0.1 so the temporary first-run server doesn't count as ready.
+      test: ["CMD", "mysqladmin", "ping", "-h127.0.0.1", "-utrckr", "-pdevonly"]
+      interval: 3s
+      retries: 30
+  php:
+    build: ./dev
+    ports: ["127.0.0.1:8011:80"]
+    environment:
+      DB_HOST: db
+      DB_NAME: trckr
+      DB_USER: trckr
+      DB_PASSWORD: devonly
+      APP_ENV: local
+      BASE_URL: /trckr
+      GOOGLE_CLIENT_SECRET: devonly
+    volumes:
+      - ./server:/var/www/html/trckr
+      - ./dev:/var/www/html/dev:ro
+    depends_on:
+      db: { condition: service_healthy }
+volumes:
+  data:

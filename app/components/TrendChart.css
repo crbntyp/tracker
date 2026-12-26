@@ -1,0 +1,45 @@
+.chart svg {
+  display: block;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.chart-grid {
+  stroke: var(--line);
+}
+
+.chart-text {
+  font: 400 12px var(--mono);
+  fill: var(--ink-soft);
+}
+
+.chart-reading {
+  fill: var(--reading);
+}
+
+.chart-stems {
+  stroke: var(--reading);
+  stroke-width: 1.25;
+}
+
+.chart-trend {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart-cursor {
+  stroke: var(--ink-soft);
+}
+
+.chart-hovered {
+  fill: var(--ink);
+}
+
+.chart-selected {
+  fill: var(--yellow);
+  stroke: var(--asphalt);
+  stroke-width: 2;
+}
