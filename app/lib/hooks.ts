@@ -14,6 +14,13 @@ export function useTrckr() {
   const [toast, setToast] = useState<Toast | null>(null)
   const latest = useRef(data)
   latest.current = data
+  // Days as the server last had them, which is what a failed save goes back to.
+  const stored = useRef(new Map<string, Entry>())
+  // One save at a time: a meal is sent whole, so two foods added quickly must
+  // not arrive in the wrong order.
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const newest = useRef(new Map<string, number>())
+  const saves = useRef(0)
 
   const notify = useCallback((text: string, action?: Toast['action']) => setToast({ id: Date.now(), text, action }), [])
   const dismiss = useCallback(() => setToast(null), [])
@@ -22,6 +29,7 @@ export function useTrckr() {
     setStatus((s) => (s === 'ready' ? s : 'loading'))
     api.load().then(
       (loaded) => {
+        stored.current = new Map(loaded.entries.map((entry) => [entry.date, entry]))
         setData(loaded)
         setStatus('ready')
       },
@@ -53,14 +61,19 @@ export function useTrckr() {
 
   const save = useCallback(
     async (day: string, changes: EntryChanges): Promise<boolean> => {
-      const before = latest.current?.entries.find((e) => e.date === day) ?? blank(day)
-      const undo = Object.fromEntries(Object.keys(changes).map((k) => [k, before[k as keyof Entry]])) as EntryChanges
+      const fields = Object.keys(changes) as (keyof EntryChanges)[]
+      const id = ++saves.current
+      for (const field of fields) newest.current.set(`${day} ${field}`, id)
       put(day, changes)
+      const sent = queue.current.then(() => api.saveEntry(day, changes))
+      queue.current = sent.catch(() => {})
       try {
-        await api.saveEntry(day, changes)
+        stored.current.set(day, await sent)
         return true
       } catch (error) {
-        put(day, undo)
+        // A newer change to the same field carries this one with it.
+        const before = stored.current.get(day) ?? blank(day)
+        put(day, Object.fromEntries(fields.filter((f) => newest.current.get(`${day} ${f}`) === id).map((f) => [f, before[f]])))
         if (error instanceof ApiError && error.status === 401) setStatus('signed-out')
         else notify((error as Error).message, { label: 'Try again', run: () => void save(day, changes) })
         return false

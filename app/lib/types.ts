@@ -2,6 +2,7 @@ import type { Unit } from './units.ts'
 
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'] as const
 export type Meal = (typeof MEALS)[number]
+export const MEAL_NAMES: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' }
 
 export type Per100 = { baseCal: number; baseProtein: number; baseCarbs: number; baseFat: number; baseSugar: number }
 export type Totals = { calories: number; protein: number; carbs: number; fat: number; sugar: number }

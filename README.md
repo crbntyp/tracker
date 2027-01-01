@@ -1,8 +1,8 @@
 # trckr
 
 Log your weight, see where it's heading. One screen, styled as a muscle car's
-dash: a strip speedometer to weigh in, the trend under it, then the optional rest of the day (steps, gym,
-supplements, food, diary) and a calendar.
+dash: a strip speedometer to weigh in, the day's food meal by meal, the optional
+rest of the day (steps, gym, supplements, diary), the trend and a calendar.
 
 Live at https://crbntyp.com/trckr/
 
@@ -44,7 +44,15 @@ The app runs at `/trckr/` in dev and in production, so one `.htaccess` fits both
   vehicles doesn't apply here. One a day, from `app/assets/cars/`, made with
   `_tools/kie`. The full-size originals are in `art/`, which git ignores.
 - A save sends only the fields that changed. `null` clears a field.
-- Food barcodes come from Open Food Facts (ODbL), so its credit has to stay.
+- **Food works the same way as in the iPhone app** (crbntyp/trckr-ios). Packets
+  come from Open Food Facts (ODbL), by barcode or by name, straight from the
+  browser. Everyday foods are `app/lib/common-foods.json`, a copy of the app's
+  file, from CoFID 2021 (Open Government Licence). Both credits have to stay.
+- **How a food is measured (slices, cans, ml) is kept in the browser**, in
+  `localStorage`, because the server drops food fields it doesn't know. On
+  another device a packet's amounts show in grams until it is looked up again.
+- **Saves go one at a time.** A day's meals are sent whole, so two foods added
+  quickly must not arrive in the wrong order.
 
 ## Deploy
 

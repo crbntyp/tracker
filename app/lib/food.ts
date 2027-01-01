@@ -1,3 +1,4 @@
+import { foodKey } from './measure.ts'
 import { MEALS, type Entry, type Food, type Meal, type Meals, type Per100, type Totals } from './types.ts'
 
 const round = (n: number) => Math.round(n * 100) / 100
@@ -27,12 +28,28 @@ export function knownFoods(entries: Entry[]): Food[] {
   for (const entry of [...entries].reverse()) {
     for (const meal of MEALS) {
       for (const food of [...(entry.meals?.[meal] ?? [])].reverse()) {
-        const key = `${food.name}|${food.brand}`.toLowerCase()
+        const key = foodKey(food)
         if (!seen.has(key)) seen.set(key, food)
       }
     }
   }
   return [...seen.values()]
+}
+
+/** The same, with the ones usually in this meal first. */
+export function foodsFor(meal: Meal, entries: Entry[]): Food[] {
+  const here = new Set(entries.flatMap((entry) => entry.meals?.[meal] ?? []).map(foodKey))
+  const known = knownFoods(entries)
+  return [...known.filter((f) => here.has(foodKey(f))), ...known.filter((f) => !here.has(foodKey(f)))]
+}
+
+export const addFood = (meals: Meals, meal: Meal, food: Food): Meals => ({ ...meals, [meal]: [...meals[meal], food] })
+export const removeFood = (meals: Meals, meal: Meal, index: number): Meals => ({ ...meals, [meal]: meals[meal].filter((_, i) => i !== index) })
+
+/** Puts a changed food back in its place, or at the end of another meal. */
+export function replaceFood(meals: Meals, meal: Meal, index: number, food: Food, target: Meal): Meals {
+  if (!meals[meal][index]) return meals
+  return target === meal ? { ...meals, [meal]: meals[meal].map((f, i) => (i === index ? food : f)) } : addFood(removeFood(meals, meal, index), target, food)
 }
 
 export function mealForNow(): Meal {
@@ -47,44 +64,4 @@ export function isBarcode(code: string): boolean {
   const check = digits.pop()
   const sum = digits.reverse().reduce((total, d, i) => total + d * (i % 2 ? 1 : 3), 0)
   return (10 - (sum % 10)) % 10 === check
-}
-
-export type Product = Per100 & { name: string; brand: string; barcode: string; image: string; complete: boolean }
-
-/**
- * Looks a barcode up in Open Food Facts, straight from the browser: its rate
- * limit is per IP, so going through our server would share one budget between
- * everyone. The data is ODbL, so the credit in the food dialog has to stay.
- */
-export async function lookUp(barcode: string): Promise<Product> {
-  const url = `https://world.openfoodfacts.org/api/v3/product/${barcode}?fields=product_name,product_name_en,brands,image_front_small_url,nutriments&app_name=trckr`
-  let response: Response
-  try {
-    response = await fetch(url)
-  } catch {
-    throw new Error("Can't reach Open Food Facts. Check your connection, or add the food by hand.")
-  }
-  if (response.status === 429 || response.status === 503) {
-    throw new Error('Open Food Facts is busy. Wait a minute, or add the food by hand.')
-  }
-  const product = (await response.json().catch(() => null))?.product
-  if (!product) throw new Error(`Barcode ${barcode} isn't in Open Food Facts. Add the food by hand.`)
-
-  const per100 = (key: string) => {
-    const value = Number(product.nutriments?.[`${key}_100g`])
-    return Number.isFinite(value) && value >= 0 ? round(value) : null
-  }
-  const calories = per100('energy-kcal')
-  return {
-    name: product.product_name_en || product.product_name || '',
-    brand: product.brands?.split(',')[0]?.trim() ?? '',
-    barcode,
-    image: product.image_front_small_url ?? '',
-    baseCal: calories ?? 0,
-    baseProtein: per100('proteins') ?? 0,
-    baseCarbs: per100('carbohydrates') ?? 0,
-    baseFat: per100('fat') ?? 0,
-    baseSugar: per100('sugars') ?? 0,
-    complete: calories !== null,
-  }
 }

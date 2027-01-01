@@ -1,0 +1,98 @@
+.food-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.food-total {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 700;
+  font-stretch: 80%;
+  line-height: 1.15;
+}
+
+.food-parts {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+}
+
+.food-meal {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.food-meal:last-of-type {
+  border-bottom: 0;
+}
+
+.food-meal-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.food-meal-head h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  font-stretch: 85%;
+}
+
+.food-meal-head span {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.food-meal ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.food-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.food-row:hover .food-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.food-row strong {
+  font-weight: 600;
+}
+
+.food-row svg {
+  flex: none;
+  color: var(--reading);
+}
+
+.food-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.food-name small {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}

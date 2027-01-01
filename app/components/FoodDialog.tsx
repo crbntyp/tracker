@@ -1,72 +1,109 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
-import { isBarcode, knownFoods, lookUp, mealForNow, portion } from '../lib/food.ts'
-import { MEALS, type Entry, type Food, type Meal, type Per100 } from '../lib/types.ts'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { findCommon, matches, measureOfCommon, per100Of } from '../lib/common.ts'
+import { lookUp, search, type Product } from '../lib/food-facts.ts'
+import { foodsFor, isBarcode, portion } from '../lib/food.ts'
+import { amountText, foodKey, measureOf, rememberMeasure, servingText, unitOf, type Measure } from '../lib/measure.ts'
+import { MEAL_NAMES, type Entry, type Food, type Meal, type Per100 } from '../lib/types.ts'
 import Icon from './Icon.tsx'
+import Portion, { type Kind } from './Portion.tsx'
 import Scanner from './Scanner.tsx'
-import Segmented from './Segmented.tsx'
+import Sheet from './Sheet.tsx'
 import './FoodDialog.css'
 
 type Props = {
+  meal: Meal
   entries: Entry[]
-  mealNames: Record<Meal, string>
-  onAdd: (meal: Meal, food: Food) => void
+  onAdd: (meal: Meal, food: Food) => Promise<boolean>
   onClose: () => void
 }
 
-type Draft = Per100 & { name: string; brand: string; barcode: string; image: string; grams: number; byHand: boolean }
+/** A food on offer. Without an amount there is no usual one, so it has to be asked for. */
+type Offer = { food: Food; measure: Measure; amount?: number }
+type Draft = { food: Food; measure: Measure; kind: Kind }
 
-const PER_100: { key: keyof Per100; label: string }[] = [
-  { key: 'baseCal', label: 'Calories, kcal' },
-  { key: 'baseProtein', label: 'Protein, g' },
-  { key: 'baseCarbs', label: 'Carbs, g' },
-  { key: 'baseFat', label: 'Fat, g' },
-  { key: 'baseSugar', label: 'Sugar, g' },
-]
+const SHORTEST_SEARCH = 3
+const NOTHING: Per100 = { baseCal: 0, baseProtein: 0, baseCarbs: 0, baseFat: 0, baseSugar: 0 }
 
-const MAX_GRAMS = 5000
-
-const byHand = (name: string, barcode = ''): Draft => ({
-  name, barcode, brand: '', image: '', grams: 100, byHand: true, baseCal: 0, baseProtein: 0, baseCarbs: 0, baseFat: 0, baseSugar: 0,
+const makeFood = (per100: Per100, name: string, more: Partial<Pick<Food, 'brand' | 'barcode' | 'image'>> = {}): Food => ({
+  ...per100, ...portion(per100, 0), name, brand: '', barcode: '', image: '', ...more, portionSize: 0, timestamp: '',
 })
+const fromPacket = ({ name, brand, barcode, image, baseCal, baseProtein, baseCarbs, baseFat, baseSugar }: Product) =>
+  makeFood({ baseCal, baseProtein, baseCarbs, baseFat, baseSugar }, name, { brand, barcode, image })
+const served = (food: Food, grams: number): Food => ({ ...food, ...portion(food, grams), portionSize: grams, timestamp: new Date().toISOString() })
 
-// Tapping a focused field would drop its selection, and typing 300 over 100
-// would make 100300. Keep the whole amount selected instead.
-const keepSelected = (event: MouseEvent<HTMLInputElement>) => {
-  event.preventDefault()
-  event.currentTarget.focus()
-  event.currentTarget.select()
-}
-
-/** One box finds a food you've had before, takes a barcode, or starts a new one. */
-export default function FoodDialog({ entries, mealNames, onAdd, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [draft, setDraft] = useState<Draft | null>(null)
+/**
+ * Adds to one meal, and stays open until the whole meal is in. One box finds
+ * foods you've had, plain foods and packets; the camera reads a barcode.
+ */
+export default function FoodDialog({ meal, entries, onAdd, onClose }: Props) {
   const [query, setQuery] = useState('')
+  const [draft, setDraft] = useState<Draft | null>(null)
   const [scanning, setScanning] = useState(false)
   const [message, setMessage] = useState('')
   const [looking, setLooking] = useState(false)
-  const known = useMemo(() => knownFoods(entries), [entries])
-
-  useEffect(() => dialog.current?.showModal(), [])
+  const [packets, setPackets] = useState<Product[]>([])
+  // What has gone in since the dialog opened.
+  const [added, setAdded] = useState<{ key: string; calories: number }[]>([])
+  const known = useMemo(() => foodsFor(meal, entries), [meal, entries])
 
   const text = query.trim()
   const code = text.replace(/\s/g, '')
   const isCode = isBarcode(code)
-  const matches = known.filter((f) => `${f.name} ${f.brand}`.toLowerCase().includes(text.toLowerCase())).slice(0, 8)
 
-  const again = (food: Food) => setDraft({ ...food, grams: food.portionSize || 100, byHand: false })
+  const mine = known.filter((f) => matches(text, `${f.name} ${f.brand}`)).slice(0, text ? 6 : 15).map((food): Offer => ({ food, measure: measureOf(food), amount: food.portionSize || undefined }))
+  const had = new Set(mine.map(({ food }) => foodKey(food)))
+  const isNew = ({ food }: Offer) => !had.has(foodKey(food))
+  const common = (text ? findCommon(text) : []).map((item): Offer => ({ food: makeFood(per100Of(item), item.name), measure: measureOfCommon(item), amount: item.grams })).filter(isNew).slice(0, 8)
+  const others = packets.map((p): Offer => ({ food: fromPacket(p), measure: p.measure, amount: p.measure.serving })).filter(isNew)
+
+  // Waits for a pause in the typing: the search is free, and shared.
+  useEffect(() => {
+    setPackets([])
+    setMessage('')
+    setLooking(false)
+    if (isCode || text.length < SHORTEST_SEARCH || !/\p{L}/u.test(text)) return
+    const stop = new AbortController()
+    setLooking(true)
+    const timer = setTimeout(async () => {
+      try {
+        const found = await search(text, stop.signal)
+        if (stop.signal.aborted) return
+        setPackets(found)
+        if (!found.length) setMessage(`No packets called “${text}”.`)
+      } catch (error) {
+        if (stop.signal.aborted) return
+        setMessage((error as Error).message)
+      }
+      setLooking(false)
+    }, 450)
+    return () => {
+      clearTimeout(timer)
+      stop.abort()
+    }
+  }, [text, isCode])
+
+  const open = ({ food, measure, amount }: Offer) => setDraft({ food: amount ? served(food, amount) : food, measure, kind: 'add' })
+  const openByHand = () => setDraft({ food: makeFood(NOTHING, text), measure: {}, kind: 'byHand' })
+
+  const put = async (food: Food, target: Meal, measure: Measure) => {
+    const entry = { key: foodKey(food), calories: food.calories }
+    rememberMeasure(food, measure)
+    setAdded((all) => [...all, entry])
+    if (await onAdd(target, food)) return
+    setAdded((all) => all.filter((one) => one !== entry))
+    setMessage(`${food.name} didn't save. Check your connection and add it again.`)
+  }
 
   const find = async (barcode: string) => {
     setScanning(false)
     setMessage('')
     const before = known.find((f) => f.barcode === barcode)
-    if (before) return again(before)
+    if (before) return open({ food: before, measure: measureOf(before), amount: before.portionSize || undefined })
     setLooking(true)
     try {
       const product = await lookUp(barcode)
-      setDraft({ ...product, grams: 100, byHand: !product.complete })
+      setDraft({ food: fromPacket(product), measure: product.measure, kind: product.complete ? 'add' : 'byHand' })
     } catch (error) {
-      setQuery('')
       setMessage((error as Error).message)
     } finally {
       setLooking(false)
@@ -75,120 +112,103 @@ export default function FoodDialog({ entries, mealNames, onAdd, onClose }: Props
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (isCode) void find(code)
-    else if (text) matches[0] && matches.length === 1 ? again(matches[0]) : setDraft(byHand(text))
+    if (isCode) return void find(code)
+    const first = mine[0] ?? common[0] ?? others[0]
+    if (text) first ? open(first) : openByHand()
   }
 
-  return (
-    <dialog ref={dialog} className="food-dialog" aria-label="Add food" onClose={onClose} onClick={(event) => event.target === dialog.current && dialog.current?.close()}>
-      <div className="food-dialog-body">
-        <header>
-          {draft && (
-            <button className="icon-button" onClick={() => setDraft(null)} aria-label="Back">
-              <Icon name="left" />
-            </button>
-          )}
-          <h2>{draft ? draft.name || 'New food' : 'Add food'}</h2>
-          <button className="icon-button" onClick={() => dialog.current?.close()} aria-label="Close">
-            <Icon name="close" />
-          </button>
-        </header>
+  const group = (title: string, offers: Offer[]): ReactNode =>
+    offers.length > 0 && (
+      <section className="offers">
+        <h3>{title}</h3>
+        <ul>
+          {offers.map((offer) => (
+            <OfferRow key={foodKey(offer.food)} {...offer} count={added.filter((one) => one.key === foodKey(offer.food)).length} onOpen={() => open(offer)} onAdd={(amount) => void put(served(offer.food, amount), meal, offer.measure)} />
+          ))}
+        </ul>
+      </section>
+    )
 
-        {draft ? (
-          <Portion draft={draft} mealNames={mealNames} onAdd={onAdd} />
-        ) : (
-          <>
+  return (
+    <Sheet title={draft ? draft.food.name || 'New food' : `Add to ${MEAL_NAMES[meal].toLowerCase()}`} onClose={onClose} onBack={draft ? () => setDraft(null) : undefined}>
+      {draft ? (
+        <Portion
+          food={draft.food}
+          measure={draft.measure}
+          meal={meal}
+          kind={draft.kind}
+          onSave={(target, food) => {
+            setDraft(null)
+            setQuery('')
+            void put(food, target, draft.measure)
+          }}
+        />
+      ) : (
+        <>
+          <div className="sheet-body">
             <form onSubmit={submit} className="food-search">
-              <input className="field" autoFocus placeholder="Food or barcode number" aria-label="Food or barcode number" value={query} onChange={(event) => setQuery(event.target.value)} />
-              <button type="button" className="secondary-button" onClick={() => setScanning((s) => !s)}>
+              <input data-first className="field" type="search" enterKeyHint="search" autoComplete="off" spellCheck={false} placeholder="Food or barcode number" aria-label="Food or barcode number" value={query} onChange={(event) => setQuery(event.target.value)} />
+              <button type="button" className="secondary-button" onClick={() => { setMessage(''); setScanning((s) => !s) }}>
                 <Icon name={scanning ? 'close' : 'camera'} size={18} /> {scanning ? 'Stop' : 'Scan'}
               </button>
             </form>
             {scanning && <Scanner onCode={find} onProblem={(problem) => { setScanning(false); setMessage(problem) }} />}
-            <p className="food-message" role="status">
-              {looking ? 'Looking up that barcode' : message}
-            </p>
             {isCode ? (
               <button className="primary-button" onClick={() => find(code)} disabled={looking}>Look up barcode</button>
             ) : (
-              <ul className="food-matches">
-                {matches.map((food) => (
-                  <li key={`${food.name}|${food.brand}`}>
-                    <button onClick={() => again(food)}>
-                      <span>
-                        {food.name} {food.brand && <small>{food.brand}</small>}
-                      </span>
-                      <span className="number">{Math.round(food.baseCal)} kcal</span>
-                    </button>
-                  </li>
-                ))}
-                {(text || !known.length) && (
-                  <li>
-                    <button onClick={() => setDraft(byHand(text))}>
-                      <span>{text ? `Add “${text}” by hand` : 'Add a food by hand'}</span>
-                      <Icon name="right" size={18} />
-                    </button>
-                  </li>
-                )}
-              </ul>
+              <>
+                {!text && !mine.length && <p className="food-message">Search for a food, or scan its packet. What you add shows up here next time, ready to add again with one tap.</p>}
+                {group("You've had", mine)}
+                {group('Everyday foods', common)}
+                {group('Packets', others)}
+              </>
             )}
-          </>
-        )}
-        <p className="food-credit">
-          Barcode data from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>. Calories shown are per 100 g.
-        </p>
-      </div>
-    </dialog>
+            <p className="food-message" role="status">
+              {looking ? 'Looking in Open Food Facts' : message}
+            </p>
+            {!isCode && (
+              <button className="by-hand" onClick={openByHand}>
+                {text ? `Add “${text}” by hand` : 'Add a food by hand'}
+                <Icon name="right" size={16} />
+              </button>
+            )}
+            <p className="food-credit">
+              Packets are from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, which gets what you type. Everyday foods are from{' '}
+              <a href="https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid" target="_blank" rel="noopener">McCance and Widdowson’s dataset</a>, under the Open Government Licence v3.0. Their serving sizes are typical ones.
+            </p>
+          </div>
+          {added.length > 0 && (
+            <footer className="sheet-foot">
+              <p role="status">
+                <strong>{added.length} added</strong>
+                {Math.round(added.reduce((sum, one) => sum + one.calories, 0)).toLocaleString('en-GB')} kcal
+              </p>
+              <button className="primary-button" onClick={onClose}>Done</button>
+            </footer>
+          )}
+        </>
+      )}
+    </Sheet>
   )
 }
 
-function Portion({ draft, mealNames, onAdd }: { draft: Draft; mealNames: Record<Meal, string>; onAdd: Props['onAdd'] }) {
-  const [name, setName] = useState(draft.name)
-  const [grams, setGrams] = useState(String(draft.grams))
-  const [meal, setMeal] = useState<Meal>(mealForNow)
-  const [per100, setPer100] = useState(() => PER_100.map(({ key }) => (draft.byHand && !draft[key] ? '' : String(draft[key]))))
-
-  const amount = (value: string) => Math.max(0, Number(value.replace(',', '.')) || 0)
-  const base = Object.fromEntries(PER_100.map(({ key }, i) => [key, amount(per100[i]!)])) as Per100
-  const totals = portion(base, amount(grams))
-  const tooBig = amount(grams) > MAX_GRAMS
-  const ready = name.trim() !== '' && amount(grams) > 0 && !tooBig
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (!ready) return
-    const { brand, barcode, image } = draft
-    onAdd(meal, { ...base, ...totals, name: name.trim(), brand, barcode, image, portionSize: amount(grams), timestamp: new Date().toISOString() })
-  }
-
+/** The name opens the amounts. The plus adds the usual one straight away. */
+function OfferRow({ food, measure, amount, count, onOpen, onAdd }: Offer & { count: number; onOpen: () => void; onAdd: (amount: number) => void }) {
+  const portionText = !amount ? `per 100 ${unitOf(measure)}` : amount === measure.serving ? servingText(measure) : amountText(measure, amount)
+  const calories = `${Math.round((food.baseCal * (amount ?? 100)) / 100).toLocaleString('en-GB')} kcal`
   return (
-    <form onSubmit={submit} className="portion">
-      {draft.byHand && (
-        <label className="portion-field">
-          Name
-          <input className="field" value={name} maxLength={200} autoFocus={!draft.name} onChange={(event) => setName(event.target.value)} />
-        </label>
-      )}
-      <label className="portion-field">
-        Portion in grams
-        <input className="field number" inputMode="decimal" value={grams} autoFocus={!!draft.name} onFocus={(event) => event.target.select()} onMouseDown={keepSelected} onChange={(event) => setGrams(event.target.value)} />
-      </label>
-      {tooBig && <p role="alert" className="portion-problem">A portion can be up to {MAX_GRAMS.toLocaleString('en-GB')} g.</p>}
-      <Segmented label="Meal" options={MEALS.map((value) => ({ value, label: mealNames[value] }))} value={meal} onChange={setMeal} />
-      <details open={draft.byHand}>
-        <summary>Nutrition per 100 g</summary>
-        <div className="portion-grid">
-          {PER_100.map(({ key, label }, i) => (
-            <label key={key} className="portion-field">
-              {label}
-              <input className="field number" inputMode="decimal" placeholder="0" value={per100[i]} onChange={(event) => setPer100((all) => all.map((v, n) => (n === i ? event.target.value : v)))} />
-            </label>
-          ))}
-        </div>
-      </details>
-      <button className="primary-button" disabled={!ready}>
-        Add <span className="number">{Math.round(totals.calories)} kcal</span> to {mealNames[meal].toLowerCase()}
+    <li className="offer">
+      <button className="offer-open" onClick={onOpen}>
+        {food.name}
+        <small>{[food.brand, portionText, calories].filter(Boolean).join(', ')}</small>
       </button>
-    </form>
+      {amount ? (
+        <button className={`add-button${count ? ' add-button--done' : ''}`} onClick={() => onAdd(amount)} aria-label={`Add ${food.name}, ${amountText(measure, amount)}${count ? `. Added ${count}` : ''}`}>
+          {count > 1 ? `×${count}` : <Icon name={count ? 'check' : 'plus'} />}
+        </button>
+      ) : (
+        <span className="offer-more"><Icon name="right" size={16} /></span>
+      )}
+    </li>
   )
 }

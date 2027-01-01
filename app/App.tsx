@@ -3,6 +3,7 @@ import wordmark from './assets/crbntyp.svg?raw'
 import Account from './components/Account.tsx'
 import Calendar from './components/Calendar.tsx'
 import DayLog from './components/DayLog.tsx'
+import Food from './components/Food.tsx'
 import Icon from './components/Icon.tsx'
 import SignIn from './components/SignIn.tsx'
 import Trend from './components/Trend.tsx'
@@ -49,8 +50,11 @@ export default function App() {
             <WeighIn day={day} onDay={setDay} entries={data.entries} unit={data.settings.weightUnit} save={save} notify={notify} />
           </div>
           <main className="paper">
+            <div className="day">
+              <Food day={day} entries={data.entries} save={save} notify={notify} />
+              <DayLog day={day} entries={data.entries} save={save} notify={notify} />
+            </div>
             <Trend entries={data.entries} unit={data.settings.weightUnit} day={day} onDay={setDay} />
-            <DayLog day={day} entries={data.entries} save={save} notify={notify} />
             <Calendar entries={data.entries} unit={data.settings.weightUnit} day={day} onDay={setDay} />
           </main>
         </>

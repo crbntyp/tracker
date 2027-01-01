@@ -1,0 +1,133 @@
+.portion {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.portion-body {
+  gap: 20px;
+}
+
+.portion-much {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 2px solid var(--line-strong);
+}
+
+.portion-much:focus-within {
+  border-color: var(--yellow);
+}
+
+.portion-amount {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-stretch: 75%;
+  color: var(--ink-soft);
+  cursor: text;
+}
+
+/* As wide as what's typed, so the unit sits right beside it. */
+.portion-amount input {
+  max-width: calc(100% - 32px);
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: 700 3.75rem/1.15 var(--sans);
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+}
+
+.portion-amount input::placeholder {
+  color: var(--reading);
+}
+
+.portion-total {
+  flex: none;
+  margin: 0 0 10px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  text-align: right;
+  color: var(--ink-soft);
+}
+
+.portion-total strong {
+  display: block;
+  font-size: 1.375rem;
+  font-stretch: 85%;
+  color: var(--ink);
+}
+
+.portion-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.portion-choices button {
+  min-height: 52px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--ink);
+  font: 500 1.0625rem/1.2 var(--sans);
+  font-stretch: 85%;
+  cursor: pointer;
+}
+
+.portion-choices button:hover {
+  background: var(--line);
+}
+
+.portion-choices button[aria-pressed='true'] {
+  background: var(--yellow);
+  color: var(--on-yellow);
+  font-weight: 700;
+}
+
+.portion-note {
+  margin: -6px 0 0;
+  color: var(--ink-soft);
+}
+
+.portion-note--problem {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.portion summary {
+  min-height: 44px;
+  font-weight: 600;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+.portion-nutrition {
+  display: grid;
+  gap: 16px;
+}
+
+.portion-field {
+  display: grid;
+  gap: 6px;
+}
+
+.portion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+.portion .primary-button {
+  flex: 1;
+}

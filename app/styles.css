@@ -158,6 +158,12 @@ a {
   min-width: 0;
 }
 
+.day {
+  display: grid;
+  align-content: start;
+  gap: 48px;
+}
+
 @media (min-width: 960px) {
   .paper {
     grid-template: 'trend day' auto 'calendar day' 1fr / minmax(0, 1.7fr) minmax(0, 1fr);
@@ -169,11 +175,8 @@ a {
     grid-area: trend;
   }
 
-  .day-log {
+  .day {
     grid-area: day;
-    position: sticky;
-    top: 24px;
-    align-self: start;
   }
 
   .calendar {
@@ -310,6 +313,39 @@ a {
 .icon-button--small {
   width: 36px;
   height: 36px;
+}
+
+/* The square plus beside a meal or a food. */
+.add-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--ink);
+  font: 700 1.0625rem var(--sans);
+  cursor: pointer;
+}
+
+.add-button:hover {
+  background: var(--line);
+}
+
+.add-button--now {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.add-button--now:hover {
+  background: #ffdf45;
+}
+
+.add-button--done {
+  color: var(--yellow);
 }
 
 /* Form controls */
